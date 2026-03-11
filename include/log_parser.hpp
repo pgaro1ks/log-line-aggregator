@@ -4,15 +4,16 @@
 #include <string>
 #include <vector>
 #include <regex>
-#include <optional>
+#include <map>
+#include <ctime>
 
 namespace logagg {
 
 enum class LogLevel {
-    DEBUG,
-    INFO,
-    WARN,
     ERROR,
+    WARN,
+    INFO,
+    DEBUG,
     UNKNOWN
 };
 
@@ -21,27 +22,34 @@ struct LogEntry {
     LogLevel level;
     std::string message;
     std::string raw_line;
+    size_t line_number = 0;
+    
+    bool isValid() const {
+        return !raw_line.empty();
+    }
 };
 
 class LogParser {
 public:
     LogParser();
     
-    std::optional<LogEntry> parse_line(const std::string& line);
-    std::vector<LogEntry> parse_file(const std::string& filepath);
+    std::vector<LogEntry> parseFile(const std::string& filepath);
+    LogEntry parseLine(const std::string& line);
     
-    static std::string level_to_string(LogLevel level);
-    static LogLevel string_to_level(const std::string& str);
+    void addTimestampPattern(const std::string& pattern);
+    void addCustomLevelPattern(LogLevel level, const std::string& pattern);
 
 private:
-    std::regex timestamp_pattern_;
-    std::regex level_pattern_;
+    std::string extractTimestamp(const std::string& line);
+    LogLevel extractLevel(const std::string& line);
+    std::string extractMessage(const std::string& line);
     
-    std::string extract_timestamp(const std::string& line);
-    LogLevel extract_level(const std::string& line);
-    std::string extract_message(const std::string& line);
+    std::vector<std::regex> timestamp_patterns_;
+    std::map<LogLevel, std::regex> level_patterns_;
 };
 
-}
+std::string logLevelToString(LogLevel level);
 
-#endif
+} // namespace logagg
+
+#endif // LOG_PARSER_HPP
